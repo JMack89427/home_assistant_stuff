@@ -4,7 +4,7 @@
 
 title: Grow Room
 resources:
-  - url: /local/grow-room-cards.js?v=2
+  - url: /local/grow-room-cards.js?v=3
     type: module
 views:
   - title: Grow Room
@@ -126,3 +126,47 @@ views:
             entities:
               - entity: sensor.grow_room_inside_vpd
                 name: VPD (kPa)
+
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: DRYER
+            heading_style: subtitle
+
+          - type: custom:grow-gauge-card
+            grid_options:
+              columns: full
+              rows: auto
+            gauges:
+              - entity: sensor.dryer_temperature
+                name: Temp
+                min: 30
+                max: 90
+                decimals: 1
+              - entity: sensor.dryer_humidity
+                name: Humidity
+                min: 0
+                max: 100
+                decimals: 1
+            footer:
+              - entity: sensor.dryer_battery
+                name: Battery
+
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: "DRYER — 7 DAY HISTORY"
+            heading_style: subtitle
+
+          - type: history-graph
+            hours_to_show: 168
+            grid_options:
+              columns: full
+              rows: auto
+            entities:
+              - entity: sensor.dryer_temperature
+                name: Dryer Temp
+              - entity: sensor.dryer_humidity
+                name: Dryer RH

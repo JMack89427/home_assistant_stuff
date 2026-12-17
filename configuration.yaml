@@ -29,7 +29,7 @@ lovelace:
   resources:
     - url: /local/imperial-cards.js?v=42
       type: module
-    - url: /local/grow-room-cards.js?v=2
+    - url: /local/grow-room-cards.js?v=3
       type: module
     - url: /local/task-manager-card.js?v=1
       type: module

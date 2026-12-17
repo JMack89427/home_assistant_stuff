@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.0.1';
+  const VERSION = '1.0.2';
 
   // ── Status → color map (exact vocab from packages/botanical_bay.yaml) ──────
   const DEFAULT_STATUS_COLORS = {
@@ -174,13 +174,15 @@
       if (!this.shadowRoot || !this._c) return;
       const hass = this._h;
       const { gauges, footer } = this._c;
+      const colsWide = Math.min(gauges.length, 4);
+      const colsMid = Math.min(gauges.length, 2);
       const cells = gauges.map((g, i) => renderGaugeCell(g, hass, i)).join('');
       this.shadowRoot.innerHTML = `
         <style>
           :host { display: block; container-type: inline-size; }
           .wrap { padding: 10px 4px 6px; font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif; }
-          .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-          @container (max-width: 620px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+          .grid { display: grid; grid-template-columns: repeat(${colsWide}, 1fr); gap: 12px; }
+          @container (max-width: 620px) { .grid { grid-template-columns: repeat(${colsMid}, 1fr); } }
           @container (max-width: 300px) { .grid { grid-template-columns: 1fr; } }
           .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
           .glabel { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
