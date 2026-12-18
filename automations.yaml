@@ -859,47 +859,52 @@
   alias: "Manufacturing: Filament Runout Alert"
   description: >
     Notifies mid-print filament runout on printers with confirmed filament
-    sensors. Sensor semantics: off = no filament / runout for all three
-    integrations (Moonraker and Bambu both use off = runout/not-loaded).
-    Condition ensures the printer is actively printing before alerting,
-    suppressing spurious triggers when loading/unloading outside a print.
+    sensors. Moonraker printers trigger when the toolhead filament sensor goes
+    off while actively printing. Bambu P1P triggers on current_stage entering
+    paused_filament_runout (rather than extruder_filament_state) so normal AMS
+    filament swaps do not fire false runout alerts.
   trigger:
     - platform: state
+      id: moonraker_runout
       entity_id:
         - binary_sensor.flsuns1pro_filament_sensor
         - binary_sensor.ratrig_toolhead_filament_sensor_t0
-        - binary_sensor.p1p_01s00c431300106_extruder_filament_state
       to: "off"
+    - platform: state
+      id: bambu_runout
+      entity_id: sensor.p1p_01s00c431300106_current_stage
+      to: "paused_filament_runout"
   condition:
     - condition: template
       value_template: >
-        {% set print_map = {
-          'binary_sensor.flsuns1pro_filament_sensor':
-            'sensor.flsuns1pro_current_print_state',
-          'binary_sensor.ratrig_toolhead_filament_sensor_t0':
-            'sensor.ratrig_current_print_state',
-          'binary_sensor.p1p_01s00c431300106_extruder_filament_state':
-            'sensor.p1p_01s00c431300106_print_status'
-        } %}
-        {% set active_states = {
-          'binary_sensor.flsuns1pro_filament_sensor': 'printing',
-          'binary_sensor.ratrig_toolhead_filament_sensor_t0': 'printing',
-          'binary_sensor.p1p_01s00c431300106_extruder_filament_state': 'running'
-        } %}
-        {{ states(print_map[trigger.entity_id]) == active_states[trigger.entity_id] }}
+        {% if trigger.id == 'bambu_runout' %}
+          {{ trigger.from_state is not none and
+             trigger.from_state.state not in ['unknown', 'unavailable'] }}
+        {% else %}
+          {% set print_map = {
+            'binary_sensor.flsuns1pro_filament_sensor':
+              'sensor.flsuns1pro_current_print_state',
+            'binary_sensor.ratrig_toolhead_filament_sensor_t0':
+              'sensor.ratrig_current_print_state'
+          } %}
+          {{ states(print_map[trigger.entity_id]) == 'printing' }}
+        {% endif %}
+  variables:
+    source_name: >
+      {% if trigger.id == 'bambu_runout' %}
+        {{ states('sensor.p1p_01s00c431300106_printer_name') | default('Bambu P1P', true) }}
+      {% else %}
+        {{ trigger.to_state.attributes.friendly_name }}
+      {% endif %}
   action:
     - service: notify.mobile_app_jason_s_iphone
       data:
         title: "Manufacturing — FILAMENT RUNOUT"
-        message: >
-          {{ trigger.to_state.attributes.friendly_name }}
-          — filament runout detected mid-print!
+        message: "{{ source_name }} — filament runout detected mid-print!"
     - service: notify.mobile_app_ipad
       data:
         title: "Manufacturing — FILAMENT RUNOUT"
-        message: >
-          {{ trigger.to_state.attributes.friendly_name }}
-          — filament runout detected mid-print!
+        message: "{{ source_name }} — filament runout detected mid-print!"
   mode: parallel
   max: 3
 
